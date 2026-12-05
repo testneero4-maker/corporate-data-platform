@@ -1,0 +1,6 @@
+﻿city,company_count,total_employees,avg_employees,max_employees
+Perm,1,410.0,410.0,410
+Novosibirsk,1,320.0,320.0,320
+Chelyabinsk,2,290.0,145.0,150
+Kazan,1,230.0,230.0,230
+Yekaterinburg,1,175.0,175.0,175
