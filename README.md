@@ -115,3 +115,9 @@ kubectl get pods
 [Corporate Data Platform – Overview](http://localhost:3000/d/corporate-overview/overview) показывает данные PostgreSQL. Перед первым запуском задайте GRAFANA_ADMIN_PASSWORD в локальном файле .env.
 
 [Настройка и проверка](docs/monitoring.md) · [Экспорт панели](grafana/dashboards/corporate-overview.json)
+
+## Технический мониторинг
+
+Команда `python scripts/check_services.py` проверяет четыре сервиса Docker Compose и записывает результат в `monitoring/reports/service_status.json`.
+
+[Порядок диагностики](docs/service-monitoring.md) · [Учебный инцидент](monitoring/incident-report.md)
