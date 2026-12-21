@@ -85,6 +85,22 @@ services:
       - rustfs_data:/data
     command: /data
 
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: corporate-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - db
+    restart: unless-stopped
+
 volumes:
+  grafana_data:
   postgres_data:
   rustfs_data:
+

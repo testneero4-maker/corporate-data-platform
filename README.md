@@ -109,3 +109,9 @@ kubectl get pods
 ### NetworkX
 - Графовый аналитический модуль корпоративной платформы.
 - Используется для построения графовой модели организаций, городов и отраслей, анализа связей, центральности объектов и визуализации структуры сети.
+
+## Мониторинг в Grafana
+
+[Corporate Data Platform – Overview](http://localhost:3000/d/corporate-overview/overview) показывает данные PostgreSQL. Перед первым запуском задайте GRAFANA_ADMIN_PASSWORD в локальном файле .env.
+
+[Настройка и проверка](docs/monitoring.md) · [Экспорт панели](grafana/dashboards/corporate-overview.json)
