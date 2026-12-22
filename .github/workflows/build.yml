@@ -63,3 +63,26 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/corporate-data-platform:${{ steps.version.outputs.VERSION }}
             ghcr.io/${{ github.repository_owner }}/corporate-data-platform:latest
+
+  monitoring:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check Compose, PostgreSQL and all Grafana panels
+        run: |
+          export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 20)"
+          docker compose config -q
+          docker compose up -d --build db grafana
+          python3 scripts/check_dashboard.py
+          python3 scripts/check_services.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("monitoring/reports/service_status.json").read_text())
+          states = {row["service"]: row for row in report["services"]}
+          assert states["db"]["health"] == "healthy"
+          assert states["grafana"]["status"] == "running"
+          assert report["running_count"] == 2 and report["total"] == 4
+          PY

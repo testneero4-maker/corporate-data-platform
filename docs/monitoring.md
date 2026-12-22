@@ -1,11 +1,12 @@
 # Бизнес-показатели в Grafana
 
-## Запуск
+## Автоматическое подключение
 
-1. Укажите в локальном файле `.env` переменную `GRAFANA_ADMIN_PASSWORD` с собственным паролем. Она задаёт пароль admin при первом запуске. Файл исключён из Git.
-2. Выполните `docker compose up -d db grafana`. Откройте http://localhost:3000 и войдите как admin.
-3. В Connections → Data sources создайте PostgreSQL с именем **Corporate PostgreSQL** и UID `corporate-pg`. Адрес в сети Compose — `db:5432`, база — `corporate`, пользователь — `corporate_user`. Возьмите пароль из настроек db. Для локальной учебной сети SSL Mode — disable. Проверьте Save & test. В рабочей среде используйте отдельную роль только для чтения и TLS.
-4. Импортируйте `grafana/dashboards/corporate-overview.json` через Dashboards → New → Import. Если UID источника отличается, замените `corporate-pg` в копии файла на фактический UID перед импортом.
+Выполните [инструкции запуска](../README.md#запуск). Образ собирается на базе Grafana 12.3.0. [Dockerfile](../grafana/Dockerfile) копирует конфигурацию и JSON в образ. При старте Grafana читает [источник Corporate PostgreSQL](../grafana/provisioning/datasources/postgres.yaml) и [настройки загрузки панели](../grafana/provisioning/dashboards/overview.yaml).
+
+В сети Compose источник с UID `corporate-pg` обращается к `db:5432`, база `corporate`. Пароль берётся из переменной контейнера. В JSON панели его нет. Для рабочего окружения потребуется роль только для чтения и TLS.
+
+[Проверка через API](../scripts/check_dashboard.py) выполняет запросы всех восьми панелей и проверяет интервал обновления. При изменении JSON пересоберите сервис командой `docker compose up -d --build grafana`. Изменения из интерфейса предварительно экспортируйте.
 
 ## Corporate Data Platform – Overview
 
@@ -21,3 +22,21 @@ FROM companies;
 При открытой панели Grafana повторяет запросы каждые 30 секунд. В учебной базе получены 7 организаций, 1550 сотрудников, 5 городов и 6 отраслей. После добавления Monitoring Test Company (Tallinn, IT, 125) значения изменились на 8, 1675, 6 и 6. Отрасль IT уже существовала. После удаления тестовой строки исходные значения восстановились.
 
 Том `grafana_data` сохраняет настройки и панели при пересоздании контейнера. Экспорт JSON содержит запросы и оформление, но не учётные данные, пользователей и строки PostgreSQL.
+
+
+## Проверка обновления
+
+На новой базе контрольные значения — 5, 1275, 5, 5. На учебном стенде дополнительно хранятся Roslikov Data Lab (150 человек) и Roslikov Cloud Lab (125 человек). В Челябинске средний штат равен (140 + 150) / 2 = 145, в Екатеринбурге — (175 + 125) / 2 = 150.
+
+[До проверки](grafana-before.png) · [После вставки](grafana-during.png)
+
+Для повторения опыта откройте `docker compose exec db psql -U corporate_user -d corporate`. В одной и той же сессии psql выполните вставку, дождитесь обновления и удалите только добавленную запись по возвращённому идентификатору.
+
+```sql
+INSERT INTO companies (name, industry, city, employees)
+VALUES ('Monitoring Test Company', 'IT', 'Tallinn', 125)
+RETURNING id AS test_id \gset
+
+-- После обновления панели
+DELETE FROM companies WHERE id = :test_id AND name = 'Monitoring Test Company';
+```

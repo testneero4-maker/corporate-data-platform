@@ -1,80 +1,49 @@
 # Corporate Data Platform
-Текущий статус: разработка учебного прототипа.
-Учебный проект по дисциплине
-«Современные технологии разработки программного обеспечения».
-## Цель проекта – создание корпоративной программной платформы для обработки,
-хранения и анализа данных.
-## Планируемые компоненты
-- Git
-- Docker
-- Docker Compose
-- Kubernetes
-- CI/CD
-- Apache Airflow
-- MinIO
-- DuckDB
-- NetworkX
-15
-- Grafana
-## Автор
-Росликов Владимир Андреевич
-## Группа
-ЭУ-212
 
-## Назначение платформы
-Платформа предназначена для получения, хранения, обработки и анализа корпоративных данных.
-В рамках проекта будут последовательно реализованы контейнеризация, автоматизация обработки данных, аналитика и мониторинг.
+Учебный проект по дисциплине «Современные технологии разработки программного обеспечения». Автор — Росликов Владимир Андреевич, ЭУ-212.
 
-## Docker
-Первый сервис платформы контейнеризирован с помощью Docker.
+Приложение и Grafana читают сведения об организациях из PostgreSQL. Apache Airflow формирует отчёт по городам и загружает CSV в объектное хранилище RustFS. Для анализа данных используются DuckDB и NetworkX.
 
-Для сборки образа используется команда:
-```
-docker build -t corporate-data-app:2.0 ./app
-```
-Для создания и запуска контейнера используется команда:
-```
-docker run -d -p 8000:8000 --name corporate-data-container-v2 corporate-data-app:2.0
-```
-После запуска сервис доступен по адресу:
-```
-http://localhost:8000
-```
-Для остановки контейнера используется команда:
-```
-docker stop corporate-data-container-v2
-```
-Для удаления остановленного контейнера используется команда:
-```
-docker rm corporate-data-container-v2
+## Практические работы 13 и 14
+
+| Работа | Реализация | Результат |
+|---|---|---|
+| 13. Панель в Grafana | [Источник PostgreSQL](grafana/provisioning/datasources/postgres.yaml) · [Автозагрузка](grafana/provisioning/dashboards/overview.yaml) · [JSON панели](grafana/dashboards/corporate-overview.json) | [Проверка восьми запросов и обновления](docs/monitoring.md) |
+| 14. Мониторинг сервисов | [Compose и healthcheck](compose.yaml) · [Скрипт Python](scripts/check_services.py) · [Диагностика](docs/service-monitoring.md) | [Отчёт об инциденте](monitoring/incident-report.md) · [JSON](monitoring/reports/service_status.json) |
+
+## Запуск
+
+Нужны Docker Compose v2 с Linux-контейнерами и Python 3.9 или новее. Для проверки панели достаточно запустить два сервиса. В корне проекта создайте файл `.env` по образцу [.env.example](.env.example). Задайте непустой пароль `GRAFANA_ADMIN_PASSWORD` для первого запуска. Не добавляйте `.env` в Git.
+
+```sh
+docker compose config -q
+docker compose up -d --build db grafana
+python scripts/check_dashboard.py
 ```
 
-## Docker Compose
-Платформа содержит многоконтейнерное приложение.
+Откройте [Corporate Data Platform – Overview](http://localhost:3000/d/corporate-overview/overview) под именем `admin`. Grafana автоматически подключает PostgreSQL и загружает панель. При первом запуске [init.sql](database/init.sql) создаёт **5 организаций, 1275 сотрудников, 5 городов и 5 отраслей**. На снимке учебного стенда сохранены ещё две организации из предыдущих работ.
 
-На текущем этапе используются два сервиса:
-- `app` – Python-приложение;
-- `db` – PostgreSQL.
+![Панель с данными семи организаций](docs/grafana-before.png)
 
-Для запуска платформы:
-```
+Для практической работы 14 запустите все пять сервисов и дождитесь готовности Airflow.
+
+```sh
 docker compose up -d --build
-```
-Проверка состояния:
-```
-docker compose ps
-```
-Просмотр журналов:
-```
-docker compose logs
-```
-Остановка:
-```
-docker compose down
+docker compose ps -a
+python scripts/check_services.py
 ```
 
-После запуска приложение доступно по адресу:
-[http://localhost:8000](http://localhost:8000)
+Скрипт проверяет четыре сервиса из задания. Ожидаемый результат — 4 из 4, у PostgreSQL статус `healthy`. Приложение проверяется отдельно.
+
+| Сервис | Адрес или команда |
+|---|---|
+| Приложение | [localhost:8000](http://localhost:8000) |
+| Airflow | [localhost:8081](http://localhost:8081) |
+| RustFS | [Консоль](http://localhost:9001/rustfs/console/), S3 API на порту 9000 |
+| Grafana | [localhost:3000](http://localhost:3000) |
+| PostgreSQL | `docker compose exec db pg_isready -U corporate_user -d corporate` |
+
+Для просмотра журналов выполните `docker compose logs --tail=50`. Команда `docker compose down` останавливает проект с сохранением именованных томов. Конфигурация предназначена для локального учебного стенда.
 
 ## Kubernetes
 Приложение может быть развернуто в локальном Kubernetes-кластере Docker Desktop.
@@ -109,15 +78,3 @@ kubectl get pods
 ### NetworkX
 - Графовый аналитический модуль корпоративной платформы.
 - Используется для построения графовой модели организаций, городов и отраслей, анализа связей, центральности объектов и визуализации структуры сети.
-
-## Мониторинг в Grafana
-
-[Corporate Data Platform – Overview](http://localhost:3000/d/corporate-overview/overview) показывает данные PostgreSQL. Перед первым запуском задайте GRAFANA_ADMIN_PASSWORD в локальном файле .env.
-
-[Настройка и проверка](docs/monitoring.md) · [Экспорт панели](grafana/dashboards/corporate-overview.json)
-
-## Технический мониторинг
-
-Команда `python scripts/check_services.py` проверяет четыре сервиса Docker Compose и записывает результат в `monitoring/reports/service_status.json`.
-
-[Порядок диагностики](docs/service-monitoring.md) · [Учебный инцидент](monitoring/incident-report.md)

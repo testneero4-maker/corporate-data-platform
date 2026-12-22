@@ -28,3 +28,26 @@ docker compose logs -f grafana
 Для проверки загрузки отчёта откройте журнал задачи upload_to_rustfs в последнем запуске corporate_etl. Сопоставьте время предупреждений с итогом задачи и доступностью хранилища.
 
 [Остановка и восстановление Grafana](../monitoring/incident-report.md)
+
+## Результаты проверки
+
+| Сервис | Наблюдение | Проверка |
+|---|---|---|
+| PostgreSQL | ready to accept connections | healthy, запрос к companies вернул 7 строк |
+| Airflow | Предыдущий SchedulerJob помечен как failed | Все четыре задачи последнего запуска corporate_etl завершены со статусом success |
+| RustFS | Предупреждение о стандартном имени доступа | upload_to_rustfs записала corporate-processed/reports/companies_by_city.csv |
+| Grafana | Пропущена ранее выполненная миграция | Панель открылась после повторного запуска |
+
+У Airflow на момент замера было 1,761 GiB памяти и 3,28 % CPU, у Grafana — 100,7 MiB и 0,11 % CPU. Показатели меняются с нагрузкой.
+
+Для повторения инцидента на учебном стенде выполните команды по очереди. Сохраните копию JSON после каждого запуска скрипта, если нужно сравнить результаты.
+
+```sh
+python scripts/check_services.py
+docker compose stop grafana
+python scripts/check_services.py
+docker compose exec -T db psql -U corporate_user -d corporate -c "SELECT COUNT(*) FROM companies"
+docker compose start grafana
+python scripts/check_dashboard.py
+python scripts/check_services.py
+```
