@@ -36,7 +36,7 @@ def main():
         try:
             dashboard = api("dashboards/uid/corporate-overview")["dashboard"]
             break
-        except URLError:
+        except (URLError, ConnectionError, TimeoutError):
             if attempt == 29:
                 raise
             time.sleep(2)
